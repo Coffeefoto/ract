@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <!-- 防止搜尋引擎索引此網頁 -->
+    <meta name="robots" content="noindex, nofollow">
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinRisk R3 — ICH E6(R3) Clinical Trial Risk Management</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            clinical: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Confirmation Modal Container -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600 shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-lg font-semibold text-slate-900">Confirm Action</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 mt-6">
+        <button id="confirm-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="w-full lg:w-72 bg-slate-900 text-slate-200 flex flex-col shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800">
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-lg shadow-teal-900/40">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white tracking-tight text-lg">ClinRisk</span>
+              <span class="text-[10px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30">ICH E6(R3)</span>
+            </div>
+            <p class="text-xs text-slate-400">RBQM &amp; Quality by Design</p>
+          </div>
+        </div>
+        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <!-- Active Protocol Summary Card in Sidebar -->
+      <div class="p-4 mx-4 mt-4 rounded-xl bg-slate-800/70 border border-slate-700/80">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+          <span>ACTIVE PROTOCOL</span>
+          <span id="sidebar-phase-badge" class="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 font-medium">Phase III</span>
+        </div>
+        <p id="sidebar-protocol-id" class="font-mono text-sm font-semibold text-white truncate">ONC-2026-304</p>
+        <p id="sidebar-therapeutic-area" class="text-xs text-slate-400 truncate mt-0.5">Oncology — Immuno-Oncology</p>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-1.5 p-4 flex-1">
+        <button data-tab="dashboard" class="nav-btn active flex items-center justify-between w-full px-3.5 py-3 rounded-xl text-sm font-medium transition text-left bg-teal-600 text-white shadow-sm">
+          <span class="flex items-center gap-3">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Executive Dashboard</span>
+          </span>
+          <span class="text-xs font-mono opacity-80">01</span>
+        </button>
+
+        <button data-tab="ctq" class="nav-btn flex items-center justify-between w-full px-3.5 py-3 rounded-xl text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span class="flex items-center gap-3">
+            <i data-lucide="target" class="w-4 h-4"></i>
+            <span>Study Setup &amp; CtQ Factors</span>
+          </span>
+          <span id="nav-ctq-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">5</span>
+        </button>
+
+        <button data-tab="assessment" class="nav-btn flex items-center justify-between w-full px-3.5 py-3 rounded-xl text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span class="flex items-center gap-3">
+            <i data-lucide="grid" class="w-4 h-4"></i>
+            <span>Risk Matrix &amp; Register</span>
+          </span>
+          <span id="nav-risk-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">6</span>
+        </button>
+
+        <button data-tab="mitigation" class="nav-btn flex items-center justify-between w-full px-3.5 py-3 rounded-xl text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span class="flex items-center gap-3">
+            <i data-lucide="sliders" class="w-4 h-4"></i>
+            <span>Risk Control &amp; KRIs</span>
+          </span>
+          <span id="nav-kri-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">4</span>
+        </button>
+      </nav>
+
+      <!-- ICH E6(R3) Compliance Reference Footer -->
+      <div class="hidden lg:block p-4 m-4 rounded-xl bg-slate-800/40 border border-slate-800 text-xs text-slate-400 space-y-2">
+        <div class="flex items-center gap-2 text-teal-400 font-medium">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+          <span>ICH E6(R3) Section 3.10</span>
+        </div>
+        <p class="leading-relaxed">Quality management proportionate to risks to participant protection and reliability of trial results.</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Top Action Bar -->
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-30">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-medium text-teal-700">
+            <span>Quality by Design (QbD) Lifecycle</span>
+            <span>/</span>
+            <span id="breadcrumb-current">Executive Dashboard</span>
+          </div>
+          <h1 id="page-title" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Risk-Based Quality Management Overview</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="resetDemoData()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset Sample Study</span>
+          </button>
+          <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Export CSV</span>
+          </button>
+          <button onclick="exportJSON()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-xs transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export RMP (JSON)</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Sections Container -->
+      <div class="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-8 flex-1">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: EXECUTIVE DASHBOARD                                -->
+        <!-- ========================================================= -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
+          
+          <!-- KPI Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+            <!-- KPI 1: Total Identified Risks -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-500">Total Identified Risks</span>
+                <div class="p-2.5 rounded-xl bg-slate-100 text-slate-700">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 flex items-baseline justify-between">
+                <span id="kpi-total-risks" class="text-3xl font-bold text-slate-900">0</span>
+                <span id="kpi-avg-rpn" class="text-xs font-mono font-medium px-2 py-1 rounded-lg bg-slate-100 text-slate-600">Avg RPN: 0</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">Across protocol processes &amp; vendor systems</p>
+            </div>
+
+            <!-- KPI 2: High / Critical Risks -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-500">High &amp; Critical Risks</span>
+                <div class="p-2.5 rounded-xl bg-rose-50 text-rose-600">
+                  <i data-lucide="flame" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 flex items-baseline justify-between">
+                <span id="kpi-high-critical" class="text-3xl font-bold text-rose-600">0</span>
+                <span id="kpi-residual-high" class="text-xs font-medium px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">0 Residual High+</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">Inherent score &ge; 15 or RPN &ge; 45</p>
+            </div>
+
+            <!-- KPI 3: CtQ Coverage -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-500">CtQ Factor Coverage</span>
+                <div class="p-2.5 rounded-xl bg-teal-50 text-teal-600">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 flex items-baseline justify-between">
+                <span id="kpi-ctq-coverage" class="text-3xl font-bold text-teal-700">100%</span>
+                <span id="kpi-ctq-fraction" class="text-xs font-mono font-medium px-2 py-1 rounded-lg bg-teal-50 text-teal-700">5/5 Mapped</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">Critical-to-Quality factors with risk controls</p>
+            </div>
+
+            <!-- KPI 4: Open / Breached KRIs -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-500">Active &amp; Alerting KRIs</span>
+                <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600">
+                  <i data-lucide="activity" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 flex items-baseline justify-between">
+                <span id="kpi-open-kris" class="text-3xl font-bold text-slate-900">0</span>
+                <span id="kpi-breached-kris" class="text-xs font-medium px-2 py-1 rounded-lg bg-amber-100 text-amber-800">0 Threshold Alerts</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">Centralized statistical &amp; site monitoring</p>
+            </div>
+          </div>
+
+          <!-- Charts & Distribution Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Risk Level Distribution (Inherent vs Residual) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                <div>
+                  <h2 class="text-base font-semibold text-slate-900">Risk Severity Distribution: Inherent vs. Residual</h2>
+                  <p class="text-xs text-slate-500">Comparison before and after ICH E6(R3) proportionate risk controls</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs">
+                  <span class="flex items-center gap-1.5 text-slate-600"><span class="w-3 h-3 rounded-xs bg-slate-400 inline-block"></span>Inherent</span>
+                  <span class="flex items-center gap-1.5 text-teal-700 font-medium"><span class="w-3 h-3 rounded-xs bg-teal-600 inline-block"></span>Residual</span>
+                </div>
+              </div>
+              <div id="severity-distribution-chart" class="space-y-5">
+                <!-- Dynamically rendered bars -->
+              </div>
+            </div>
+
+            <!-- Risks by CtQ Category -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Risk Exposure by CtQ Domain</h2>
+                <p class="text-xs text-slate-500 mb-5">Alignment with Participant Rights, Safety &amp; Data Reliability</p>
+                <div id="ctq-domain-chart" class="space-y-4">
+                  <!-- Dynamically rendered domain breakdown -->
+                </div>
+              </div>
+              <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Proportionate Control Principle</span>
+                <button onclick="switchTab('assessment')" class="text-teal-700 font-semibold hover:underline inline-flex items-center gap-1">
+                  <span>Inspect Matrix</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Priority Risks & KRI Alert Summary -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Priority Risk Register Snapshot (Top RPN)</h2>
+                <p class="text-xs text-slate-500">Highest priority risks requiring ongoing sponsor oversight and tolerance verification</p>
+              </div>
+              <button onclick="switchTab('mitigation')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+                Manage Controls &amp; KRIs
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">Risk ID &amp; Event</th>
+                    <th class="py-3.5 px-4">Linked CtQ Factor</th>
+                    <th class="py-3.5 px-4 text-center">Inherent RPN</th>
+                    <th class="py-3.5 px-4 text-center">Residual RPN</th>
+                    <th class="py-3.5 px-4">Tolerance Status</th>
+                    <th class="py-3.5 px-5">Owner</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-top-risks-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: STUDY SETUP & CRITICAL-TO-QUALITY (CtQ) FACTORS    -->
+        <!-- ========================================================= -->
+        <section id="tab-ctq" class="tab-panel hidden space-y-6">
+          
+          <!-- Study Metadata Configuration Card -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-slate-100">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-teal-700">ICH E6(R3) Section 3.10.1</span>
+                <h2 class="text-lg font-bold text-slate-900">Protocol Parameters &amp; Quality by Design Scope</h2>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Protocol Active</span>
+              </span>
+            </div>
+
+            <form id="study-setup-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Protocol Identifier</label>
+                <input type="text" id="study-protocol-id" required class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Clinical Trial Phase</label>
+                <select id="study-phase" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+                  <option value="Phase I">Phase I (First-in-Human / Safety)</option>
+                  <option value="Phase II">Phase II (Proof of Concept / Dose)</option>
+                  <option value="Phase III">Phase III (Confirmatory Efficacy)</option>
+                  <option value="Phase IV">Phase IV (Post-Marketing / Real-World)</option>
+                  <option value="Decentralized / Hybrid">Decentralized / Hybrid Trial</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Therapeutic Area</label>
+                <input type="text" id="study-therapeutic" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sponsor / Quality Lead</label>
+                <input type="text" id="study-sponsor" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition" />
+              </div>
+              <div class="md:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Primary Study Objective &amp; Critical Endpoints</label>
+                <input type="text" id="study-objective" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition" />
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Update Protocol Scope</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Add New CtQ Factor + Existing CtQ Factors List -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Form: Define CtQ Factor -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs h-fit">
+              <div class="flex items-center gap-2.5 mb-4">
+                <div class="p-2 rounded-xl bg-teal-50 text-teal-700">
+                  <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Identify Critical-to-Quality Factor</h3>
+                  <p class="text-xs text-slate-500">Attributes essential to participant safety &amp; trial reliability</p>
+                </div>
+              </div>
+
+              <form id="add-ctq-form" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">CtQ Category (ICH E6 R3)</label>
+                  <select id="ctq-category" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="Participant Safety & Rights">Participant Safety &amp; Rights</option>
+                    <option value="Data Integrity & Reliability">Data Integrity &amp; Reliability</option>
+                    <option value="Protocol & Eligibility Compliance">Protocol &amp; Eligibility Compliance</option>
+                    <option value="Investigational Product (IMP) Management">Investigational Product (IMP) Management</option>
+                    <option value="Regulatory & Ethical Governance">Regulatory &amp; Ethical Governance</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">CtQ Factor Title</label>
+                  <input type="text" id="ctq-title" placeholder="e.g., Primary Endpoint Adjudication & Source Verification" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Criticality Rating</label>
+                  <select id="ctq-criticality" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="Essential">Essential (Core Safety / Primary Endpoint)</option>
+                    <option value="High">High (Key Secondary / Regulatory Mandate)</option>
+                    <option value="Moderate">Moderate (Operational Efficiency)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quality Rationale &amp; Acceptance Criteria</label>
+                  <textarea id="ctq-rationale" rows="3" placeholder="Explain why errors in this factor would compromise participant protection or decision-making..." required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                  <i data-lucide="target" class="w-4 h-4"></i>
+                  <span>Add CtQ Factor to Study</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right List: Evaluated CtQ Factors -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Defined Critical-to-Quality (CtQ) Factors</h3>
+                <span id="ctq-total-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">5 Factors</span>
+              </div>
+              <div id="ctq-list-container" class="space-y-3">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: INTERACTIVE RISK ASSESSMENT MATRIX & REGISTER      -->
+        <!-- ========================================================= -->
+        <section id="tab-assessment" class="tab-panel hidden space-y-6">
+          
+          <!-- Top Split: Interactive 5x5 Heatmap + New Risk FMEA Form -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            
+            <!-- 5x5 Risk Heatmap Card -->
+            <div class="xl:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">5&times;5 Clinical Risk Assessment Heatmap</h2>
+                    <p class="text-xs text-slate-500">Click any cell to filter the register by Likelihood &times; Impact</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="heatmap-mode-inherent" onclick="setHeatmapMode('inherent')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">Inherent</button>
+                    <button id="heatmap-mode-residual" onclick="setHeatmapMode('residual')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Residual</button>
+                  </div>
+                </div>
+
+                <!-- Heatmap Matrix Grid -->
+                <div class="mt-4 overflow-x-auto pb-2">
+                  <div class="min-w-[340px]">
+                    <div class="flex items-center">
+                      <!-- Y-axis label -->
+                      <div class="w-8 flex items-center justify-center">
+                        <span class="-rotate-90 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">Likelihood (1–5)</span>
+                      </div>
+                      <!-- Grid Cells -->
+                      <div id="risk-heatmap-grid" class="flex-1 grid grid-cols-5 gap-1.5">
+                        <!-- Rendered via JS (5 rows x 5 cols) -->
+                      </div>
+                    </div>
+                    <!-- X-axis labels -->
+                    <div class="flex items-center mt-1.5">
+                      <div class="w-8"></div>
+                      <div class="flex-1 grid grid-cols-5 gap-1.5 text-center text-[11px] font-mono font-semibold text-slate-500">
+                        <span>1 (Negligible)</span>
+                        <span>2 (Minor)</span>
+                        <span>3 (Moderate)</span>
+                        <span>4 (Major)</span>
+                        <span>5 (Catastrophic)</span>
+                      </div>
+                    </div>
+                    <p class="text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">Impact on Participant Safety &amp; Data Reliability (1–5)</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Legend & Active Cell Filter Bar -->
+              <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-emerald-500"></span>Low (1–4)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-amber-400"></span>Medium (5–9)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-orange-500"></span>High (10–16)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-rose-600"></span>Critical (20–25)</span>
+                </div>
+                <button id="clear-heatmap-filter-btn" onclick="clearHeatmapFilter()" class="hidden text-teal-700 font-semibold hover:underline">
+                  Clear Cell Filter
+                </button>
+              </div>
+            </div>
+
+            <!-- Add Risk & FMEA Scoring Form -->
+            <div class="xl:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Identify &amp; Score Protocol Risk (FMEA)</h2>
+                  <p class="text-xs text-slate-500">Link to a CtQ factor and evaluate Likelihood, Impact &amp; Detectability</p>
+                </div>
+                <!-- Live RPN Preview Pill -->
+                <div id="live-rpn-badge" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-mono font-bold">
+                  RPN: 27 (Medium)
+                </div>
+              </div>
+
+              <form id="add-risk-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Linked CtQ Factor</label>
+                    <select id="risk-ctq-select" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                      <!-- Populated from CtQ factors -->
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Process / Operational Area</label>
+                    <select id="risk-process" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                      <option value="Informed Consent & Enrollment">Informed Consent &amp; Enrollment</option>
+                      <option value="Safety Reporting (SAE/SUSAR)">Safety Reporting (SAE/SUSAR)</option>
+                      <option value="eCRF / Clinical Data Capture">eCRF / Clinical Data Capture</option>
+                      <option value="IMP Supply & Randomization (IRT)">IMP Supply &amp; Randomization (IRT)</option>
+                      <option value="Central Lab & Biomarker Sample">Central Lab &amp; Biomarker Sample</option>
+                      <option value="Vendor & CRO Oversight">Vendor &amp; CRO Oversight</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Risk Event Description &amp; Potential Cause</label>
+                  <input type="text" id="risk-description" required placeholder="e.g., Delayed reporting of Grade 3+ immune-related adverse events beyond 24h window" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+
+                <!-- 1-5 Sliders for Likelihood, Impact, Detectability -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <span>Likelihood (L)</span>
+                      <span id="val-likelihood" class="font-mono text-teal-700">3</span>
+                    </div>
+                    <input type="range" id="risk-likelihood" min="1" max="5" value="3" oninput="updateLiveRPNPreview()" class="w-full accent-teal-600 cursor-pointer" />
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>1 Rare</span><span>5 Almost Certain</span></div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <span>Impact (I)</span>
+                      <span id="val-impact" class="font-mono text-teal-700">3</span>
+                    </div>
+                    <input type="range" id="risk-impact" min="1" max="5" value="3" oninput="updateLiveRPNPreview()" class="w-full accent-teal-600 cursor-pointer" />
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>1 Negligible</span><span>5 Catastrophic</span></div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <span>Detectability (D)</span>
+                      <span id="val-detectability" class="font-mono text-teal-700">3</span>
+                    </div>
+                    <input type="range" id="risk-detectability" min="1" max="5" value="3" oninput="updateLiveRPNPreview()" class="w-full accent-teal-600 cursor-pointer" />
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>1 Easy</span><span>5 Undetectable</span></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Risk Owner</label>
+                    <input type="text" id="risk-owner" required placeholder="e.g., Medical Monitor / Lead CRA" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div class="flex items-end">
+                    <button type="submit" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                      <i data-lucide="plus" class="w-4 h-4"></i>
+                      <span>Log Risk in Register</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Comprehensive Risk Register Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Clinical Trial Risk Register</h3>
+                <p id="register-filter-subtitle" class="text-xs text-slate-500">Showing all identified risks with FMEA scoring (RPN = L &times; I &times; D)</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="risk-search-input" oninput="renderRiskRegister()" placeholder="Search risks or CtQ..." class="pl-9 pr-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <select id="risk-level-filter" onchange="renderRiskRegister()" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="ALL">All Risk Levels</option>
+                  <option value="Critical">Critical Only</option>
+                  <option value="High">High Only</option>
+                  <option value="Medium">Medium Only</option>
+                  <option value="Low">Low Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">ID</th>
+                    <th class="py-3.5 px-4">Risk Event &amp; Process</th>
+                    <th class="py-3.5 px-4">Linked CtQ Factor</th>
+                    <th class="py-3.5 px-3 text-center">L &times; I &times; D</th>
+                    <th class="py-3.5 px-3 text-center">Inherent RPN</th>
+                    <th class="py-3.5 px-4">Risk Level</th>
+                    <th class="py-3.5 px-4 text-center">Residual RPN</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="risk-register-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: RISK CONTROL, MITIGATION & KRI TRACKING            -->
+        <!-- ========================================================= -->
+        <section id="tab-mitigation" class="tab-panel hidden space-y-6">
+          
+          <!-- Mitigation & Residual Risk Scoring Editor -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-teal-700">ICH E6(R3) Section 3.10.3 &amp; 3.10.4</span>
+                <h2 class="text-lg font-bold text-slate-900">Risk Control, Tolerance Thresholds &amp; Residual Re-Scoring</h2>
+              </div>
+              <span class="text-xs text-slate-500">Select a risk below to define controls and verify residual acceptance</span>
+            </div>
+
+            <form id="mitigation-form" class="mt-5 space-y-4">
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Target Risk from Register</label>
+                  <select id="mitigation-risk-select" onchange="loadRiskIntoMitigationForm()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <!-- Populated via JS -->
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Risk Decision / Treatment</label>
+                  <select id="mitigation-decision" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="Mitigate (Reduce via Controls)">Mitigate (Reduce via Controls)</option>
+                    <option value="Avoid (Protocol Amendment)">Avoid (Protocol Amendment)</option>
+                    <option value="Transfer (Vendor SLA)">Transfer (Vendor SLA)</option>
+                    <option value="Accept (Within Tolerance)">Accept (Within Tolerance)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Proportionate Mitigation Strategy &amp; Control Actions</label>
+                  <textarea id="mitigation-strategy" rows="3" required placeholder="Describe preventative and detective controls (e.g., automated EDC edit checks, targeted SDV, centralized medical review)..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quality Tolerance Limit (QTL) / Acceptable Threshold</label>
+                  <textarea id="mitigation-tolerance" rows="3" required placeholder="Define explicit protocol tolerance limit (e.g., < 2% missing primary endpoint assessments across randomized cohort)..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                </div>
+              </div>
+
+              <!-- Residual Scoring Sliders -->
+              <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-bold uppercase tracking-wider text-teal-900">Post-Control Residual Risk Scoring</span>
+                  <span id="residual-preview-pill" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white text-teal-800 border border-teal-200">
+                    Residual RPN: 12 (Low)
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <span>Residual Likelihood</span>
+                      <span id="res-val-l" class="font-mono text-teal-700">2</span>
+                    </div>
+                    <input type="range" id="res-likelihood" min="1" max="5" value="2" oninput="updateResidualPreview()" class="w-full accent-teal-600 cursor-pointer" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <span>Residual Impact</span>
+                      <span id="res-val-i" class="font-mono text-teal-700">3</span>
+                    </div>
+                    <input type="range" id="res-impact" min="1" max="5" value="3" oninput="updateResidualPreview()" class="w-full accent-teal-600 cursor-pointer" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <span>Residual Detectability</span>
+                      <span id="res-val-d" class="font-mono text-teal-700">2</span>
+                    </div>
+                    <input type="range" id="res-detectability" min="1" max="5" value="2" oninput="updateResidualPreview()" class="w-full accent-teal-600 cursor-pointer" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center gap-2">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>Save Mitigation Plan &amp; Residual Score</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Key Risk Indicators (KRIs) Monitoring Section -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Add New KRI Form -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs h-fit">
+              <div class="flex items-center gap-2.5 mb-4">
+                <div class="p-2 rounded-xl bg-amber-50 text-amber-600">
+                  <i data-lucide="activity" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Configure Key Risk Indicator (KRI)</h3>
+                  <p class="text-xs text-slate-500">Centralized monitoring metrics &amp; action thresholds</p>
+                </div>
+              </div>
+
+              <form id="add-kri-form" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Associated Risk</label>
+                  <select id="kri-risk-select" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <!-- Populated via JS -->
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">KRI Metric Name</label>
+                  <input type="text" id="kri-name" required placeholder="e.g., SAE Reporting Delay Rate (>24h)" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Current Value</label>
+                    <input type="number" step="0.1" id="kri-current" required placeholder="1.8" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Action Limit</label>
+                    <input type="number" step="0.1" id="kri-threshold" required placeholder="2.0" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Unit</label>
+                    <input type="text" id="kri-unit" value="%" required class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Escalation Trigger Action</label>
+                  <input type="text" id="kri-action" required placeholder="e.g., Trigger targeted site audit & retraining within 5 business days" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  <span>Add KRI Monitor</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Active KRI Cards & Live Simulation Controls -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Centralized Monitoring KRI Tracker</h3>
+                  <p class="text-xs text-slate-500">Adjust observed site values to test QTL/KRI threshold alerts</p>
+                </div>
+                <span id="kri-summary-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-800">4 Active KRIs</span>
+              </div>
+              <div id="kri-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Application Logic & State Management -->
+  <script>
+    // =========================================================================
+    // 1. DEFAULT ICH E6(R3) CLINICAL TRIAL SAMPLE DATA
+    // =========================================================================
+    const DEFAULT_STATE = {
+      study: {
+        protocolId: 'ONC-2026-304',
+        phase: 'Phase III',
+        therapeuticArea: 'Oncology — Immuno-Oncology',
+        sponsor: 'Aetheris BioPharma Clinical Quality',
+        objective: 'Evaluate Overall Survival (OS) and Progression-Free Survival (PFS) in Stage IV NSCLC patients'
+      },
+      ctqFactors: [
+        {
+          id: 'CTQ-01',
+          category: 'Participant Safety & Rights',
+          title: 'Informed Consent Version & Re-Consent Execution',
+          criticality: 'Essential',
+          rationale: 'Ensures ethical autonomy and awareness of emerging Grade 3+ immune-related toxicity risks prior to study procedures.'
+        },
+        {
+          id: 'CTQ-02',
+          category: 'Participant Safety & Rights',
+          title: 'Expedited SAE & SUSAR Safety Reporting (<24h)',
+          criticality: 'Essential',
+          rationale: 'Protects participant safety through real-time pharmacovigilance signal detection and dose-modification triggers.'
+        },
+        {
+          id: 'CTQ-03',
+          category: 'Data Integrity & Reliability',
+          title: 'Primary Endpoint (RECIST 1.1) Central Imaging Integrity',
+          criticality: 'Essential',
+          rationale: 'Prevents assessment bias and missing scan windows that directly impact PFS/OS statistical power.'
+        },
+        {
+          id: 'CTQ-04',
+          category: 'Investigational Product (IMP) Management',
+          title: 'Cold-Chain Excursion & IRT Dose Allocation Accuracy',
+          criticality: 'High',
+          rationale: 'Maintains monoclonal antibody biologic stability (2–8°C) and prevents unblinding or mis-dosing.'
+        },
+        {
+          id: 'CTQ-05',
+          category: 'Protocol & Eligibility Compliance',
+          title: 'Biomarker PD-L1 Stratification & Inclusion Verification',
+          criticality: 'High',
+          rationale: 'Ensures enrolled cohort meets molecular stratification criteria to preserve internal trial validity.'
+        }
+      ],
+      risks: [
+        {
+          id: 'RSK-001',
+          ctqId: 'CTQ-02',
+          process: 'Safety Reporting (SAE/SUSAR)',
+          description: 'Site staff delay reporting life-threatening immune-mediated pneumonitis SAEs beyond 24 hours.',
+          likelihood: 4,
+          impact: 5,
+          detectability: 3,
+          owner: 'Lead Medical Monitor',
+          decision: 'Mitigate (Reduce via Controls)',
+          strategy: 'Automated EDC safety trigger alerts upon Grade 3+ lab/AE entry; weekly centralized safety reconciliation.',
+          tolerance: '0% unreported fatal/life-threatening SAEs >24h; <2% administrative SAE reporting lag.',
+          resLikelihood: 2,
+          resImpact: 5,
+          resDetectability: 1
+        },
+        {
+          id: 'RSK-002',
+          ctqId: 'CTQ-03',
+          process: 'eCRF / Clinical Data Capture',
+          description: 'Missed or out-of-window CT/MRI tumor assessments leading to censoring of primary PFS endpoint.',
+          likelihood: 4,
+          impact: 4,
+          detectability: 3,
+          owner: 'Biostatistics & Data Mgmt Lead',
+          decision: 'Mitigate (Reduce via Controls)',
+          strategy: 'Automated IRT visit window reminders 14 days pre-scan; centralized imaging vendor upload tracking.',
+          tolerance: 'Maximum 3.0% missing/out-of-window primary tumor assessments across ITT population.',
+          resLikelihood: 2,
+          resImpact: 4,
+          resDetectability: 2
+        },
+        {
+          id: 'RSK-003',
+          ctqId: 'CTQ-01',
+          process: 'Informed Consent & Enrollment',
+          description: 'Participants undergo screening biopsies prior to signing updated protocol amendment ICF.',
+          likelihood: 3,
+          impact: 5,
+          detectability: 3,
+          owner: 'Clinical Operations / Lead CRA',
+          decision: 'Mitigate (Reduce via Controls)',
+          strategy: 'eConsent hard-stop gate in IRT preventing randomization without verified IRB-approved ICF version.',
+          tolerance: 'Zero tolerance (0%) for study procedures performed without valid informed consent.',
+          resLikelihood: 1,
+          resImpact: 5,
+          resDetectability: 1
+        },
+        {
+          id: 'RSK-004',
+          ctqId: 'CTQ-04',
+          process: 'IMP Supply & Randomization (IRT)',
+          description: 'Unmonitored ambient temperature excursion during local clinic IMP storage compromises drug potency.',
+          likelihood: 3,
+          impact: 4,
+          detectability: 4,
+          owner: 'Clinical Supply Chain Lead',
+          decision: 'Mitigate (Reduce via Controls)',
+          strategy: 'Continuous cloud-connected TempTale loggers with automatic IRT quarantine lock upon >8°C excursion.',
+          tolerance: '<1.5% IMP kits quarantined due to preventable site storage excursions.',
+          resLikelihood: 2,
+          resImpact: 3,
+          resDetectability: 1
+        },
+        {
+          id: 'RSK-005',
+          ctqId: 'CTQ-05',
+          process: 'Central Lab & Biomarker Sample',
+          description: 'Incorrect PD-L1 IHC assay scoring or insufficient tissue block shipment delays randomization.',
+          likelihood: 3,
+          impact: 3,
+          detectability: 3,
+          owner: 'Translational Biomarker Lead',
+          decision: 'Mitigate (Reduce via Controls)',
+          strategy: 'Pre-screening pathology tissue adequacy checklist and central lab courier tracking dashboard.',
+          tolerance: '<5% screen failure attributable to sample handling or pre-analytical tissue degradation.',
+          resLikelihood: 2,
+          resImpact: 3,
+          resDetectability: 2
+        },
+        {
+          id: 'RSK-006',
+          ctqId: 'CTQ-03',
+          process: 'Vendor & CRO Oversight',
+          description: 'Delayed eCRF query resolution by high-enrolling sites prior to interim database lock.',
+          likelihood: 3,
+          impact: 2,
+          detectability: 2,
+          owner: 'Centralized Monitoring Lead',
+          decision: 'Accept (Within Tolerance)',
+          strategy: 'Bi-weekly KRI dashboard review with targeted remote CRA follow-up for sites >14 days query aging.',
+          tolerance: 'Average open query aging <14 business days across active sites.',
+          resLikelihood: 2,
+          resImpact: 2,
+          resDetectability: 2
+        }
+      ],
+      kris: [
+        {
+          id: 'KRI-01',
+          riskId: 'RSK-001',
+          name: 'SAE Reporting Delay Rate (>24h)',
+          current: 1.4,
+          threshold: 2.0,
+          unit: '%',
+          action: 'Immediate Medical Monitor escalation & site PI retraining within 48 hours.'
+        },
+        {
+          id: 'KRI-02',
+          riskId: 'RSK-002',
+          name: 'Missed / Out-of-Window RECIST Scans',
+          current: 3.4,
+          threshold: 3.0,
+          unit: '%',
+          action: 'QTL Warning: Trigger targeted CRA remote visit & site scheduling audit.'
+        },
+        {
+          id: 'KRI-03',
+          riskId: 'RSK-003',
+          name: 'ICF Version Deviation Rate',
+          current: 0.0,
+          threshold: 0.5,
+          unit: '%',
+          action: 'Mandatory IRB notification, CAPA initiation, and 100% consent audit.'
+        },
+        {
+          id: 'KRI-04',
+          riskId: 'RSK-004',
+          name: 'Unresolved IMP Temp Excursions',
+          current: 0.8,
+          threshold: 1.5,
+          unit: '%',
+          action: 'Quarantine affected depot lot and dispatch replacement supply via IRT.'
+        }
+      ]
+    };
+
+    // State Management with localStorage persistence
+    let appState = loadState();
+    let heatmapMode = 'inherent'; // 'inherent' or 'residual'
+    let activeCellFilter = null;  // { likelihood: number, impact: number } or null
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('clinrisk_r3_state_v1');
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('clinrisk_r3_state_v1', JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not persist state:', e);
+      }
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // 2. RISK SCORING & CLASSIFICATION HELPERS (ICH E6 R3 / FMEA)
+    // =========================================================================
+    function calculateRPN(l, i, d) {
+      return Number(l) * Number(i) * Number(d);
+    }
+
+    function getRiskClassification(l, i, rpn) {
+      const matrixScore = Number(l) * Number(i);
+      if (matrixScore >= 20 || rpn >= 60) {
+        return {
+          level: 'Critical',
+          badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
+          dotClass: 'bg-rose-600',
+          barClass: 'bg-rose-600'
+        };
+      }
+      if (matrixScore >= 10 || rpn >= 36) {
+        return {
+          level: 'High',
+          badgeClass: 'bg-orange-100 text-orange-800 border-orange-200',
+          dotClass: 'bg-orange-500',
+          barClass: 'bg-orange-500'
+        };
+      }
+      if (matrixScore >= 5 || rpn >= 18) {
+        return {
+          level: 'Medium',
+          badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+          dotClass: 'bg-amber-400',
+          barClass: 'bg-amber-400'
+        };
+      }
+      return {
+        level: 'Low',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        dotClass: 'bg-emerald-500',
+        barClass: 'bg-emerald-500'
+      };
+    }
+
+    function getHeatmapCellColor(l, i) {
+      const score = l * i;
+      if (score >= 20) return 'bg-rose-600 hover:bg-rose-700 text-white';
+      if (score >= 10) return 'bg-orange-500 hover:bg-orange-600 text-white';
+      if (score >= 5)  return 'bg-amber-400 hover:bg-amber-500 text-slate-900';
+      return 'bg-emerald-500 hover:bg-emerald-600 text-white';
+    }
+
+    // =========================================================================
+    // 3. UI NAVIGATION, TOASTS & CUSTOM CONFIRMATION MODAL
+    // =========================================================================
+    const TAB_META = {
+      dashboard: {
+        title: 'Risk-Based Quality Management Overview',
+        breadcrumb: 'Executive Dashboard'
+      },
+      ctq: {
+        title: 'Study Setup & Critical-to-Quality (CtQ) Factors',
+        breadcrumb: 'Quality by Design (QbD)'
+      },
+      assessment: {
+        title: 'Interactive Risk Assessment Matrix & Register',
+        breadcrumb: 'Risk Identification & Evaluation'
+      },
+      mitigation: {
+        title: 'Risk Control, Tolerance & KRI Monitoring',
+        breadcrumb: 'Risk Control & Communication'
+      }
+    };
+
+    function switchTab(tabKey) {
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+      const activePanel = document.getElementById(`tab-${tabKey}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isMatch = btn.dataset.tab === tabKey;
+        if (isMatch) {
+          btn.className = 'nav-btn active flex items-center justify-between w-full px-3.5 py-3 rounded-xl text-sm font-medium transition text-left bg-teal-600 text-white shadow-sm';
+        } else {
+          btn.className = 'nav-btn flex items-center justify-between w-full px-3.5 py-3 rounded-xl text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+
+      document.getElementById('page-title').textContent = TAB_META[tabKey].title;
+      document.getElementById('breadcrumb-current').textContent = TAB_META[tabKey].breadcrumb;
+
+      // Collapse mobile nav if open
+      const nav = document.getElementById('sidebar-nav');
+      if (window.innerWidth < 1024) {
+        nav.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = type === 'error'
+        ? 'bg-rose-900 text-white border-rose-700'
+        : type === 'warning'
+        ? 'bg-amber-900 text-white border-amber-700'
+        : 'bg-slate-900 text-white border-slate-700';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles}`;
+      toast.innerHTML = `
+        <i data-lucide="${type === 'error' ? 'alert-circle' : type === 'warning' ? 'alert-triangle' : 'check-circle'}" class="w-4 h-4 text-teal-400 shrink-0"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirmDialog(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDER FUNCTIONS FOR ALL 4 MODULES
+    // =========================================================================
+    function refreshAllViews() {
+      updateSidebarAndCounts();
+      renderStudySetupForm();
+      renderCtQList();
+      populateDropdowns();
+      renderHeatmap();
+      renderRiskRegister();
+      renderKRICards();
+      renderDashboard();
+      lucide.createIcons();
+    }
+
+    function updateSidebarAndCounts() {
+      document.getElementById('sidebar-protocol-id').textContent = appState.study.protocolId;
+      document.getElementById('sidebar-phase-badge').textContent = appState.study.phase;
+      document.getElementById('sidebar-therapeutic-area').textContent = appState.study.therapeuticArea;
+
+      document.getElementById('nav-ctq-count').textContent = appState.ctqFactors.length;
+      document.getElementById('nav-risk-count').textContent = appState.risks.length;
+      document.getElementById('nav-kri-count').textContent = appState.kris.length;
+    }
+
+    // --- MODULE 1: STUDY SETUP & CtQ ---
+    function renderStudySetupForm() {
+      document.getElementById('study-protocol-id').value = appState.study.protocolId;
+      document.getElementById('study-phase').value = appState.study.phase;
+      document.getElementById('study-therapeutic').value = appState.study.therapeuticArea;
+      document.getElementById('study-sponsor').value = appState.study.sponsor;
+      document.getElementById('study-objective').value = appState.study.objective;
+    }
+
+    function renderCtQList() {
+      const container = document.getElementById('ctq-list-container');
+      document.getElementById('ctq-total-badge').textContent = `${appState.ctqFactors.length} Factors`;
+
+      if (appState.ctqFactors.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center bg-white rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500">No Critical-to-Quality factors defined yet. Add one on the left to begin Quality by Design mapping.</div>`;
+        return;
+      }
+
+      container.innerHTML = appState.ctqFactors.map(ctq => {
+        const linkedRisksCount = appState.risks.filter(r => r.ctqId === ctq.id).length;
+        const critBadge = ctq.criticality === 'Essential'
+          ? 'bg-teal-100 text-teal-800 border-teal-200'
+          : ctq.criticality === 'High'
+          ? 'bg-sky-100 text-sky-800 border-sky-200'
+          : 'bg-slate-100 text-slate-700 border-slate-200';
+
+        return `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-teal-300 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">${ctq.id}</span>
+                  <span class="text-xs font-medium text-slate-500">${ctq.category}</span>
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${critBadge}">${ctq.criticality}</span>
+                </div>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900 pt-1">${ctq.title}</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                  ${linkedRisksCount} Linked Risk${linkedRisksCount === 1 ? '' : 's'}
+                </span>
+                <button onclick="deleteCtQFactor('${ctq.id}')" title="Remove CtQ Factor" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed">${ctq.rationale}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateDropdowns() {
+      const ctqSelect = document.getElementById('risk-ctq-select');
+      ctqSelect.innerHTML = appState.ctqFactors.map(c =>
+        `<option value="${c.id}">${c.id}: ${c.title}</option>`
+      ).join('');
+
+      const mitRiskSelect = document.getElementById('mitigation-risk-select');
+      const prevMitVal = mitRiskSelect.value;
+      mitRiskSelect.innerHTML = appState.risks.map(r =>
+        `<option value="${r.id}">${r.id} — ${r.description.slice(0, 68)}${r.description.length > 68 ? '...' : ''}</option>`
+      ).join('');
+      if (prevMitVal && appState.risks.some(r => r.id === prevMitVal)) {
+        mitRiskSelect.value = prevMitVal;
+      }
+
+      const kriRiskSelect = document.getElementById('kri-risk-select');
+      kriRiskSelect.innerHTML = appState.risks.map(r =>
+        `<option value="${r.id}">${r.id} (${r.process})</option>`
+      ).join('');
+
+      loadRiskIntoMitigationForm();
+    }
+
+    // --- MODULE 2: 5x5 HEATMAP & RISK REGISTER ---
+    function setHeatmapMode(mode) {
+      heatmapMode = mode;
+      const inhBtn = document.getElementById('heatmap-mode-inherent');
+      const resBtn = document.getElementById('heatmap-mode-residual');
+      if (mode === 'inherent') {
+        inhBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
+        resBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      } else {
+        resBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white transition';
+        inhBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      }
+      renderHeatmap();
+    }
+
+    function renderHeatmap() {
+      const grid = document.getElementById('risk-heatmap-grid');
+      let cellsHtml = '';
+
+      // Rows from Likelihood 5 down to 1
+      for (let l = 5; l >= 1; l--) {
+        for (let i = 1; i <= 5; i++) {
+          const matchingRisks = appState.risks.filter(r => {
+            const rl = heatmapMode === 'inherent' ? r.likelihood : r.resLikelihood;
+            const ri = heatmapMode === 'inherent' ? r.impact : r.resImpact;
+            return rl === l && ri === i;
+          });
+
+          const isSelected = activeCellFilter && activeCellFilter.likelihood === l && activeCellFilter.impact === i;
+          const baseColor = getHeatmapCellColor(l, i);
+          const ringClass = isSelected ? 'ring-4 ring-slate-900 scale-[1.03] z-10' : '';
+
+          cellsHtml += `
+            <button
+              type="button"
+              onclick="toggleHeatmapCellFilter(${l}, ${i})"
+              class="h-14 sm:h-16 rounded-xl p-1.5 flex flex-col items-center justify-center transition cursor-pointer relative ${baseColor} ${ringClass}"
+              title="Likelihood ${l} × Impact ${i} = ${l * i} (${matchingRisks.length} risks)"
+            >
+              <span class="text-[10px] font-mono opacity-80 absolute top-1 left-1.5">L${l}·I${i}</span>
+              ${matchingRisks.length > 0
+                ? `<span class="text-sm sm:text-base font-extrabold bg-white/95 text-slate-900 px-2 py-0.5 rounded-full shadow-xs">${matchingRisks.length}</span>`
+                : `<span class="text-xs opacity-40 font-mono">${l * i}</span>`
+              }
+            </button>
+          `;
+        }
+      }
+      grid.innerHTML = cellsHtml;
+    }
+
+    function toggleHeatmapCellFilter(l, i) {
+      if (activeCellFilter && activeCellFilter.likelihood === l && activeCellFilter.impact === i) {
+        activeCellFilter = null;
+        document.getElementById('clear-heatmap-filter-btn').classList.add('hidden');
+      } else {
+        activeCellFilter = { likelihood: l, impact: i };
+        document.getElementById('clear-heatmap-filter-btn').classList.remove('hidden');
+      }
+      renderHeatmap();
+      renderRiskRegister();
+    }
+
+    function clearHeatmapFilter() {
+      activeCellFilter = null;
+      document.getElementById('clear-heatmap-filter-btn').classList.add('hidden');
+      renderHeatmap();
+      renderRiskRegister();
+    }
+
+    function renderRiskRegister() {
+      const tbody = document.getElementById('risk-register-body');
+      const searchQuery = document.getElementById('risk-search-input').value.toLowerCase().trim();
+      const levelFilter = document.getElementById('risk-level-filter').value;
+
+      const filtered = appState.risks.filter(r => {
+        const rpn = calculateRPN(r.likelihood, r.impact, r.detectability);
+        const cls = getRiskClassification(r.likelihood, r.impact, rpn);
+        const ctqObj = appState.ctqFactors.find(c => c.id === r.ctqId);
+        const ctqText = ctqObj ? `${ctqObj.id} ${ctqObj.title}`.toLowerCase() : '';
+
+        if (levelFilter !== 'ALL' && cls.level !== levelFilter) return false;
+        if (activeCellFilter) {
+          const rl = heatmapMode === 'inherent' ? r.likelihood : r.resLikelihood;
+          const ri = heatmapMode === 'inherent' ? r.impact : r.resImpact;
+          if (rl !== activeCellFilter.likelihood || ri !== activeCellFilter.impact) return false;
+        }
+        if (searchQuery) {
+          const hay = `${r.id} ${r.description} ${r.process} ${r.owner} ${ctqText}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      const subtitle = document.getElementById('register-filter-subtitle');
+      subtitle.textContent = activeCellFilter
+        ? `Filtered by Heatmap Cell (${heatmapMode.toUpperCase()}: L${activeCellFilter.likelihood} × I${activeCellFilter.impact}) — ${filtered.length} risk(s)`
+        : `Showing ${filtered.length} of ${appState.risks.length} identified clinical risks (RPN = L × I × D)`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-sm text-slate-500">No risks match your current filter criteria.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const inhRPN = calculateRPN(r.likelihood, r.impact, r.detectability);
+        const inhCls = getRiskClassification(r.likelihood, r.impact, inhRPN);
+        const resRPN = calculateRPN(r.resLikelihood, r.resImpact, r.resDetectability);
+        const resCls = getRiskClassification(r.resLikelihood, r.resImpact, resRPN);
+        const ctq = appState.ctqFactors.find(c => c.id === r.ctqId);
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-800 whitespace-nowrap">${r.id}</td>
+            <td class="py-3.5 px-4 max-w-xs">
+              <p class="font-medium text-slate-900 text-xs sm:text-sm leading-snug">${r.description}</p>
+              <span class="inline-block text-[11px] text-slate-500 mt-0.5">${r.process} &bull; Owner: ${r.owner}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80">
+                <span class="font-mono font-bold">${r.ctqId}</span>
+                <span class="truncate max-w-[140px]">${ctq ? ctq.title : 'Unmapped'}</span>
+              </span>
+            </td>
+            <td class="py-3.5 px-3 text-center font-mono text-xs text-slate-600 whitespace-nowrap">
+              ${r.likelihood} &times; ${r.impact} &times; ${r.detectability}
+            </td>
+            <td class="py-3.5 px-3 text-center font-mono text-sm font-bold text-slate-900">${inhRPN}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${inhCls.badgeClass}">
+                <span class="w-1.5 h-1.5 rounded-full ${inhCls.dotClass}"></span>
+                ${inhCls.level}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-lg border ${resCls.badgeClass}">
+                ${resRPN} (${resCls.level})
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <button onclick="openRiskInMitigation('${r.id}')" title="Configure Controls & Residual Score" class="p-1.5 text-teal-700 hover:bg-teal-50 rounded-lg transition mr-1">
+                <i data-lucide="sliders" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteRisk('${r.id}')" title="Delete Risk" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openRiskInMitigation(riskId) {
+      switchTab('mitigation');
+      const select = document.getElementById('mitigation-risk-select');
+      select.value = riskId;
+      loadRiskIntoMitigationForm();
+    }
+
+    // --- MODULE 3: MITIGATION & KRI TRACKING ---
+    function loadRiskIntoMitigationForm() {
+      const riskId = document.getElementById('mitigation-risk-select').value;
+      const risk = appState.risks.find(r => r.id === riskId);
+      if (!risk) return;
+
+      document.getElementById('mitigation-decision').value = risk.decision || 'Mitigate (Reduce via Controls)';
+      document.getElementById('mitigation-strategy').value = risk.strategy || '';
+      document.getElementById('mitigation-tolerance').value = risk.tolerance || '';
+
+      document.getElementById('res-likelihood').value = risk.resLikelihood;
+      document.getElementById('res-impact').value = risk.resImpact;
+      document.getElementById('res-detectability').value = risk.resDetectability;
+      updateResidualPreview();
+    }
+
+    function updateResidualPreview() {
+      const l = Number(document.getElementById('res-likelihood').value);
+      const i = Number(document.getElementById('res-impact').value);
+      const d = Number(document.getElementById('res-detectability').value);
+
+      document.getElementById('res-val-l').textContent = l;
+      document.getElementById('res-val-i').textContent = i;
+      document.getElementById('res-val-d').textContent = d;
+
+      const rpn = calculateRPN(l, i, d);
+      const cls = getRiskClassification(l, i, rpn);
+      const pill = document.getElementById('residual-preview-pill');
+      pill.textContent = `Residual RPN: ${rpn} (${cls.level})`;
+      pill.className = `text-xs font-mono font-bold px-2.5 py-1 rounded-lg border ${cls.badgeClass}`;
+    }
+
+    function renderKRICards() {
+      const container = document.getElementById('kri-cards-container');
+      document.getElementById('kri-summary-badge').textContent = `${appState.kris.length} Active KRIs`;
+
+      if (appState.kris.length === 0) {
+        container.innerHTML = `<div class="col-span-2 p-8 text-center bg-white rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500">No Key Risk Indicators configured. Add a KRI on the left to enable centralized monitoring.</div>`;
+        return;
+      }
+
+      container.innerHTML = appState.kris.map(kri => {
+        const isBreached = Number(kri.current) > Number(kri.threshold);
+        const pct = Math.min(100, Math.round((Number(kri.current) / Math.max(0.1, Number(kri.threshold) * 1.3)) * 100));
+
+        return `
+          <div class="bg-white rounded-2xl p-5 border ${isBreached ? 'border-rose-300 ring-2 ring-rose-500/15' : 'border-slate-200/90'} shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-[11px] font-bold text-slate-500">${kri.id} &bull; ${kri.riskId}</span>
+                  <h4 class="text-sm font-bold text-slate-900 mt-0.5">${kri.name}</h4>
+                </div>
+                <span class="shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${isBreached ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200'}">
+                  ${isBreached ? 'Threshold Alert' : 'Within Tolerance'}
+                </span>
+              </div>
+
+              <!-- Metric Readout & Progress Bar -->
+              <div class="mt-4">
+                <div class="flex items-baseline justify-between text-xs mb-1.5">
+                  <span class="font-mono text-lg font-bold ${isBreached ? 'text-rose-600' : 'text-slate-900'}">${kri.current}${kri.unit}</span>
+                  <span class="text-slate-500 font-mono">QTL Limit: &le; ${kri.threshold}${kri.unit}</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300 ${isBreached ? 'bg-rose-500' : 'bg-teal-500'}" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+                <strong class="text-slate-700">Escalation:</strong> ${kri.action}
+              </p>
+            </div>
+
+            <!-- Interactive KRI Simulator Controls -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400">Simulate Value:</span>
+                <button onclick="adjustKRIValue('${kri.id}', -0.2)" class="px-2 py-0.5 text-xs font-mono bg-slate-100 hover:bg-slate-200 rounded-md text-slate-700">-0.2</button>
+                <button onclick="adjustKRIValue('${kri.id}', 0.2)" class="px-2 py-0.5 text-xs font-mono bg-slate-100 hover:bg-slate-200 rounded-md text-slate-700">+0.2</button>
+              </div>
+              <button onclick="deleteKRI('${kri.id}')" class="text-xs text-slate-400 hover:text-rose-600 p-1 rounded-md">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustKRIValue(kriId, delta) {
+      const kri = appState.kris.find(k => k.id === kriId);
+      if (!kri) return;
+      kri.current = Math.max(0, Number((Number(kri.current) + delta).toFixed(1)));
+      saveState();
+    }
+
+    // --- MODULE 4: EXECUTIVE DASHBOARD ---
+    function renderDashboard() {
+      const totalRisks = appState.risks.length;
+      let totalInhRPN = 0;
+      let inhHighCrit = 0;
+      let resHighCrit = 0;
+
+      const levels = ['Critical', 'High', 'Medium', 'Low'];
+      const inhCounts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+      const resCounts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+
+      appState.risks.forEach(r => {
+        const inhRPN = calculateRPN(r.likelihood, r.impact, r.detectability);
+        const inhCls = getRiskClassification(r.likelihood, r.impact, inhRPN);
+        totalInhRPN += inhRPN;
+        inhCounts[inhCls.level]++;
+        if (inhCls.level === 'High' || inhCls.level === 'Critical') inhHighCrit++;
+
+        const resRPN = calculateRPN(r.resLikelihood, r.resImpact, r.resDetectability);
+        const resCls = getRiskClassification(r.resLikelihood, r.resImpact, resRPN);
+        resCounts[resCls.level]++;
+        if (resCls.level === 'High' || resCls.level === 'Critical') resHighCrit++;
+      });
+
+      const avgRPN = totalRisks ? Math.round(totalInhRPN / totalRisks) : 0;
+
+      // CtQ Coverage
+      const totalCtQ = appState.ctqFactors.length;
+      const coveredCtQ = appState.ctqFactors.filter(c => appState.risks.some(r => r.ctqId === c.id)).length;
+      const coveragePct = totalCtQ ? Math.round((coveredCtQ / totalCtQ) * 100) : 0;
+
+      // KRIs
+      const breachedKRIs = appState.kris.filter(k => Number(k.current) > Number(k.threshold)).length;
+
+      // Populate KPI Cards
+      document.getElementById('kpi-total-risks').textContent = totalRisks;
+      document.getElementById('kpi-avg-rpn').textContent = `Avg RPN: ${avgRPN}`;
+      document.getElementById('kpi-high-critical').textContent = inhHighCrit;
+      document.getElementById('kpi-residual-high').textContent = `${resHighCrit} Residual High+`;
+      document.getElementById('kpi-ctq-coverage').textContent = `${coveragePct}%`;
+      document.getElementById('kpi-ctq-fraction').textContent = `${coveredCtQ}/${totalCtQ} Mapped`;
+      document.getElementById('kpi-open-kris').textContent = appState.kris.length;
+      document.getElementById('kpi-breached-kris').textContent = `${breachedKRIs} Threshold Alert${breachedKRIs === 1 ? '' : 's'}`;
+
+      // Render Severity Comparison Bars
+      const maxBar = Math.max(1, totalRisks);
+      const barColors = {
+        Critical: 'bg-rose-600',
+        High: 'bg-orange-500',
+        Medium: 'bg-amber-400',
+        Low: 'bg-emerald-500'
+      };
+
+      document.getElementById('severity-distribution-chart').innerHTML = levels.map(lvl => {
+        const inhW = Math.round((inhCounts[lvl] / maxBar) * 100);
+        const resW = Math.round((resCounts[lvl] / maxBar) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-800">${lvl} Risk</span>
+              <span class="font-mono text-slate-500">Inherent: <strong class="text-slate-800">${inhCounts[lvl]}</strong> &rarr; Residual: <strong class="text-teal-700">${resCounts[lvl]}</strong></span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-slate-400 rounded-full transition-all duration-500" style="width: ${inhW}%"></div>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColors[lvl]} rounded-full transition-all duration-500" style="width: ${resW}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render CtQ Domain Breakdown
+      const domainContainer = document.getElementById('ctq-domain-chart');
+      domainContainer.innerHTML = appState.ctqFactors.map(ctq => {
+        const count = appState.risks.filter(r => r.ctqId === ctq.id).length;
+        const pct = totalRisks ? Math.round((count / totalRisks) * 100) : 0;
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-slate-800 truncate pr-2">${ctq.id}: ${ctq.title}</span>
+              <span class="font-mono font-semibold text-teal-700 shrink-0">${count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-teal-600 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Top Risks Table sorted by Inherent RPN
+      const sortedRisks = [...appState.risks].sort((a, b) =>
+        calculateRPN(b.likelihood, b.impact, b.detectability) - calculateRPN(a.likelihood, a.impact, a.detectability)
+      ).slice(0, 5);
+
+      document.getElementById('dashboard-top-risks-body').innerHTML = sortedRisks.map(r => {
+        const inhRPN = calculateRPN(r.likelihood, r.impact, r.detectability);
+        const resRPN = calculateRPN(r.resLikelihood, r.resImpact, r.resDetectability);
+        const resCls = getRiskClassification(r.resLikelihood, r.resImpact, resRPN);
+        const ctq = appState.ctqFactors.find(c => c.id === r.ctqId);
+
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-slate-700">${r.id}</span>
+                <span class="text-xs sm:text-sm font-medium text-slate-900 line-clamp-1">${r.description}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${ctq ? `${ctq.id} (${ctq.category})` : r.ctqId}</td>
+            <td class="py-3.5 px-4 text-center font-mono text-xs font-bold text-slate-700">${inhRPN}</td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg border ${resCls.badgeClass}">${resRPN} (${resCls.level})</span>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 max-w-[220px] truncate">${r.tolerance || 'Defined in RMP'}</td>
+            <td class="py-3.5 px-5 text-xs font-medium text-slate-700 whitespace-nowrap">${r.owner}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. FORM HANDLERS & CRUD ACTIONS
+    // =========================================================================
+    function updateLiveRPNPreview() {
+      const l = Number(document.getElementById('risk-likelihood').value);
+      const i = Number(document.getElementById('risk-impact').value);
+      const d = Number(document.getElementById('risk-detectability').value);
+
+      document.getElementById('val-likelihood').textContent = l;
+      document.getElementById('val-impact').textContent = i;
+      document.getElementById('val-detectability').textContent = d;
+
+      const rpn = calculateRPN(l, i, d);
+      const cls = getRiskClassification(l, i, rpn);
+      const badge = document.getElementById('live-rpn-badge');
+      badge.textContent = `RPN: ${rpn} (${cls.level})`;
+      badge.className = `px-3 py-1.5 rounded-xl border text-xs font-mono font-bold ${cls.badgeClass}`;
+    }
+
+    // Study Setup Form Submit
+    document.getElementById('study-setup-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      appState.study = {
+        protocolId: document.getElementById('study-protocol-id').value.trim(),
+        phase: document.getElementById('study-phase').value,
+        therapeuticArea: document.getElementById('study-therapeutic').value.trim(),
+        sponsor: document.getElementById('study-sponsor').value.trim(),
+        objective: document.getElementById('study-objective').value.trim()
+      };
+      saveState();
+      showToast('Protocol scope & Quality by Design parameters updated.');
+    });
+
+    // Add CtQ Factor Form Submit
+    document.getElementById('add-ctq-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nextNum = appState.ctqFactors.length + 1;
+      const newId = `CTQ-${String(nextNum).padStart(2, '0')}`;
+      appState.ctqFactors.push({
+        id: newId,
+        category: document.getElementById('ctq-category').value,
+        title: document.getElementById('ctq-title').value.trim(),
+        criticality: document.getElementById('ctq-criticality').value,
+        rationale: document.getElementById('ctq-rationale').value.trim()
+      });
+      e.target.reset();
+      saveState();
+      showToast(`Added ${newId} to Critical-to-Quality register.`);
+    });
+
+    function deleteCtQFactor(ctqId) {
+      const linked = appState.risks.filter(r => r.ctqId === ctqId).length;
+      if (linked > 0) {
+        showToast(`Cannot delete ${ctqId}: ${linked} risk(s) are currently mapped to this CtQ factor.`, 'error');
+        return;
+      }
+      showConfirmDialog(
+        'Remove CtQ Factor?',
+        `Are you sure you want to remove ${ctqId} from the Quality by Design framework?`,
+        () => {
+          appState.ctqFactors = appState.ctqFactors.filter(c => c.id !== ctqId);
+          saveState();
+          showToast(`${ctqId} removed.`);
+        }
+      );
+    }
+
+    // Add Risk Form Submit
+    document.getElementById('add-risk-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (appState.ctqFactors.length === 0) {
+        showToast('Please define at least one CtQ factor before logging risks.', 'error');
+        return;
+      }
+      const nextNum = appState.risks.length + 1;
+      const newId = `RSK-${String(nextNum).padStart(3, '0')}`;
+      const l = Number(document.getElementById('risk-likelihood').value);
+      const i = Number(document.getElementById('risk-impact').value);
+      const d = Number(document.getElementById('risk-detectability').value);
+
+      appState.risks.unshift({
+        id: newId,
+        ctqId: document.getElementById('risk-ctq-select').value,
+        process: document.getElementById('risk-process').value,
+        description: document.getElementById('risk-description').value.trim(),
+        likelihood: l,
+        impact: i,
+        detectability: d,
+        owner: document.getElementById('risk-owner').value.trim(),
+        decision: 'Mitigate (Reduce via Controls)',
+        strategy: 'Pending control definition in Risk Control module.',
+        tolerance: 'To be established per protocol QTL.',
+        resLikelihood: Math.max(1, l - 1),
+        resImpact: i,
+        resDetectability: Math.max(1, d - 1)
+      });
+
+      document.getElementById('risk-description').value = '';
+      document.getElementById('risk-owner').value = '';
+      saveState();
+      showToast(`Logged ${newId} into Risk Register.`);
+    });
+
+    function deleteRisk(riskId) {
+      showConfirmDialog(
+        'Delete Risk Entry?',
+        `Delete ${riskId} and any associated Key Risk Indicators from the Risk Management Plan?`,
+        () => {
+          appState.risks = appState.risks.filter(r => r.id !== riskId);
+          appState.kris = appState.kris.filter(k => k.riskId !== riskId);
+          saveState();
+          showToast(`${riskId} deleted from register.`);
+        }
+      );
+    }
+
+    // Save Mitigation & Residual Risk Form Submit
+    document.getElementById('mitigation-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const riskId = document.getElementById('mitigation-risk-select').value;
+      const risk = appState.risks.find(r => r.id === riskId);
+      if (!risk) return;
+
+      risk.decision = document.getElementById('mitigation-decision').value;
+      risk.strategy = document.getElementById('mitigation-strategy').value.trim();
+      risk.tolerance = document.getElementById('mitigation-tolerance').value.trim();
+      risk.resLikelihood = Number(document.getElementById('res-likelihood').value);
+      risk.resImpact = Number(document.getElementById('res-impact').value);
+      risk.resDetectability = Number(document.getElementById('res-detectability').value);
+
+      saveState();
+      showToast(`Updated controls & residual score for ${riskId}.`);
+    });
+
+    // Add KRI Form Submit
+    document.getElementById('add-kri-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nextNum = appState.kris.length + 1;
+      const newId = `KRI-${String(nextNum).padStart(2, '0')}`;
+      appState.kris.push({
+        id: newId,
+        riskId: document.getElementById('kri-risk-select').value,
+        name: document.getElementById('kri-name').value.trim(),
+        current: Number(document.getElementById('kri-current').value),
+        threshold: Number(document.getElementById('kri-threshold').value),
+        unit: document.getElementById('kri-unit').value.trim(),
+        action: document.getElementById('kri-action').value.trim()
+      });
+      e.target.reset();
+      document.getElementById('kri-unit').value = '%';
+      saveState();
+      showToast(`Configured centralized monitor ${newId}.`);
+    });
+
+    function deleteKRI(kriId) {
+      showConfirmDialog(
+        'Remove Key Risk Indicator?',
+        `Remove ${kriId} from centralized monitoring?`,
+        () => {
+          appState.kris = appState.kris.filter(k => k.id !== kriId);
+          saveState();
+          showToast(`${kriId} removed.`);
+        }
+      );
+    }
+
+    function resetDemoData() {
+      showConfirmDialog(
+        'Reset Sample Clinical Trial?',
+        'This will restore the default ICH E6(R3) Phase III Oncology Risk Management Plan and overwrite custom entries.',
+        () => {
+          appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          activeCellFilter = null;
+          saveState();
+          showToast('Sample ICH E6(R3) protocol data restored.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 6. EXPORT FUNCTIONS (JSON RMP & CSV RISK REGISTER)
+    // =========================================================================
+    function exportJSON() {
+      const payload = {
+        standard: 'ICH E6(R3) Good Clinical Practice — Risk-Based Quality Management',
+        exportedAt: new Date().toISOString(),
+        ...appState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${appState.study.protocolId}_ICH_E6_R3_RMP.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported Risk Management Plan (JSON).');
+    }
+
+    function exportCSV() {
+      const headers = [
+        'Risk ID', 'CtQ ID', 'Process', 'Risk Description',
+        'Inherent L', 'Inherent I', 'Inherent D', 'Inherent RPN', 'Risk Level',
+        'Treatment Decision', 'Mitigation Strategy', 'Tolerance Threshold (QTL)',
+        'Residual L', 'Residual I', 'Residual D', 'Residual RPN', 'Owner'
+      ];
+
+      const rows = appState.risks.map(r => {
+        const inhRPN = calculateRPN(r.likelihood, r.impact, r.detectability);
+        const cls = getRiskClassification(r.likelihood, r.impact, inhRPN);
+        const resRPN = calculateRPN(r.resLikelihood, r.resImpact, r.resDetectability);
+        return [
+          r.id, r.ctqId, r.process, r.description,
+          r.likelihood, r.impact, r.detectability, inhRPN, cls.level,
+          r.decision, r.strategy, r.tolerance,
+          r.resLikelihood, r.resImpact, r.resDetectability, resRPN, r.owner
+        ].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${appState.study.protocolId}_Risk_Register.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported Risk Register (CSV).');
+    }
+
+    // =========================================================================
+    // 7. INITIALIZATION
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      const nav = document.getElementById('sidebar-nav');
+      nav.classList.toggle('hidden');
+      nav.classList.toggle('flex');
+    });
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateLiveRPNPreview();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
